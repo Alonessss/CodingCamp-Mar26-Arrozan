@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task 11: Complete Verification Suite</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .verification-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 400px;
+      height: 100vh;
+      background: white;
+      border-left: 2px solid #ddd;
+      padding: 20px;
+      overflow-y: auto;
+      box-shadow: -2px 0 10px rgba(0,0,0,0.1);
+      z-index: 1000;
+    }
+    .verification-panel h2 {
+      margin-top: 0;
+      color: #4a90e2;
+    }
+    .test-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+    .test-section h3 {
+      margin-top: 0;
+      font-size: 16px;
+      color: #2c3e50;
+    }
+    .test-item {
+      padding: 8px;
+      margin: 5px 0;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .test-pass {
+      background: #d4edda;
+      color: #155724;
+    }
+    .test-fail {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    .test-pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+    .summary {
+      position: sticky;
+      top: 0;
+      background: white;
+      padding: 15px;
+      border-bottom: 2px solid #4a90e2;
+      margin: -20px -20px 20px -20px;
+    }
+    .summary-stat {
+      display: inline-block;
+      margin-right: 15px;
+      font-weight: bold;
+    }
+    .dashboard {
+      margin-right: 420px;
+    }
+    .manual-test-btn {
+      margin: 10px 0;
+      padding: 10px;
+      width: 100%;
+      background: #4a90e2;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .manual-test-btn:hover {
+      background: #357abd;
+    }
+  </style>
+</head>
+<body>
+  <!-- Main Application -->
+  <main class="dashboard">
+    <section class="greeting-section">
+      <h1 class="greeting-text"></h1>
+      <div class="time-display"></div>
+      <div class="date-display"></div>
+    </section>
+
+    <section class="timer-section">
+      <h2>Focus Timer</h2>
+      <div class="timer-display">25:00</div>
+      <div class="timer-controls">
+        <button class="btn-start">Start</button>
+        <button class="btn-stop">Stop</button>
+        <button class="btn-reset">Reset</button>
+      </div>
+    </section>
+
+    <section class="todo-section">
+      <h2>To-Do List</h2>
+      <form class="todo-form">
+        <input type="text" class="todo-input" placeholder="Add a new task...">
+        <button type="submit" class="btn-add-task">Add</button>
+      </form>
+      <ul class="todo-list"></ul>
+    </section>
+
+    <section class="links-section">
+      <h2>Quick Links</h2>
+      <form class="links-form">
+        <input type="text" class="link-name-input" placeholder="Website name">
+        <input type="url" class="link-url-input" placeholder="https://example.com">
+        <button type="submit" class="btn-add-link">Add Link</button>
+      </form>
+      <div class="links-container"></div>
+    </section>
+  </main>
+
+  <!-- Verification Panel -->
+  <div class="verification-panel">
+    <div class="summary">
+      <h2>Task 11 Verification</h2>
+      <div id="summary-stats"></div>
+    </div>
+    <div id="test-results"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    const tests = {
+      automated: [],
+      manual: []
+    };
+
+    function addTest(category, name, pass, details = '') {
+      tests[category].push({ name, pass, details });
+      updateDisplay();
+    }
+
+    function updateDisplay() {
+      const resultsDiv = document.getElementById('test-results');
+      const summaryDiv = document.getElementById('summary-stats');
+      
+      let html = '';
+      
+      // Automated Tests
+      html += '<div class="test-section">';
+      html += '<h3>✓ Automated Tests</h3>';
+      tests.automated.forEach(test => {
+        const className = test.pass ? 'test-pass' : 'test-fail';
+        const icon = test.pass ? '✓' : '✗';
+        html += `<div class="test-item ${className}">${icon} ${test.name}</div>`;
+        if (test.details) html += `<div style="font-size: 12px; margin-left: 20px; color: #666;">${test.details}</div>`;
+      });
+      html += '</div>';
+      
+      // Manual Tests
+      html += '<div class="test-section">';
+      html += '<h3>⚠ Manual Tests Required</h3>';
+      html += '<p style="font-size: 13px; color: #666;">Please perform these tests manually:</p>';
+      
+      const manualTests = [
+        'Test in Chrome 90+',
+        'Test in Firefox 88+',
+        'Test in Edge 90+',
+        'Test in Safari 14+',
+        'Test mobile viewport (375px)',
+        'Test tablet viewport (768px)',
+        'Test desktop viewport (1920px)',
+        'Test keyboard navigation',
+        'Test focus indicators',
+        'Close and reopen browser',
+        'Test in private browsing'
+      ];
+      
+      manualTests.forEach(test => {
+        html += `<div class="test-item test-pending">⏳ ${test}</div>`;
+      });
+      
+      html += '<button class="manual-test-btn" onclick="window.open(\'VERIFICATION_CHECKLIST.md\')">Open Full Checklist</button>';
+      html += '</div>';
+      
+      resultsDiv.innerHTML = html;
+      
+      // Update summary
+      const autoPass = tests.automated.filter(t => t.pass).length;
+      const autoTotal = tests.automated.length;
+      const autoPercent = autoTotal > 0 ? Math.round((autoPass / autoTotal) * 100) : 0;
+      
+      summaryDiv.innerHTML = `
+        <div class="summary-stat" style="color: #27ae60;">✓ ${autoPass}/${autoTotal} Auto</div>
+        <div class="summary-stat" style="color: #f39c12;">⏳ ${manualTests.length} Manual</div>
+        <div style="margin-top: 10px; font-size: 14px;">
+          Automated: ${autoPercent}% Complete
+        </div>
+      `;
+    }
+
+    // Run automated tests after initialization
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        // Test 1: Greeting Module
+        const greetingText = document.querySelector('.greeting-text').textContent;
+        const hasGreeting = greetingText.includes('Good Morning') || 
+                           greetingText.includes('Good Afternoon') || 
+                           greetingText.includes('Good Evening');
+        addTest('automated', 'Greeting displays correctly', hasGreeting);
+
+        // Test 2: Time Display
+        const timeDisplay = document.querySelector('.time-display').textContent;
+        const hasTime = timeDisplay.includes('AM') || timeDisplay.includes('PM');
+        addTest('automated', 'Time displays in 12-hour format', hasTime);
+
+        // Test 3: Date Display
+        const dateDisplay = document.querySelector('.date-display').textContent;
+        addTest('automated', 'Date displays correctly', dateDisplay.length > 0);
+
+        // Test 4: Timer Initial State
+        const timerDisplay = document.querySelector('.timer-display').textContent;
+        addTest('automated', 'Timer initializes to 25:00', timerDisplay === '25:00');
+
+        // Test 5: Storage Available
+        const storageWarning = document.querySelector('.storage-warning');
+        addTest('automated', 'Local Storage available', storageWarning === null);
+
+        // Test 6: Todo Module - Add Task
+        localStorage.removeItem('productivity-dashboard-tasks');
+        const task = TodoListModule.addTask('Test task');
+        addTest('automated', 'Can add valid task', task !== null && task.text === 'Test task');
+
+        // Test 7: Todo Module - Reject Empty
+        const emptyTask = TodoListModule.addTask('   ');
+        addTest('automated', 'Rejects empty task input', emptyTask === null);
+
+        // Test 8: Todo Module - Toggle
+        const tasks = TodoListModule.getTasks();
+        if (tasks.length > 0) {
+          const originalStatus = tasks[0].completed;
+          TodoListModule.toggleTask(tasks[0].id);
+          const newStatus = TodoListModule.getTasks()[0].completed;
+          addTest('automated', 'Can toggle task completion', originalStatus !== newStatus);
+        }
+
+        // Test 9: Todo Module - Edit
+        if (tasks.length > 0) {
+          const result = TodoListModule.editTask(tasks[0].id, 'Updated');
+          const updated = TodoListModule.getTasks()[0];
+          addTest('automated', 'Can edit task text', result && updated.text === 'Updated');
+        }
+
+        // Test 10: Todo Module - Delete
+        if (tasks.length > 0) {
+          const count = TodoListModule.getTasks().length;
+          TodoListModule.deleteTask(tasks[0].id);
+          const newCount = TodoListModule.getTasks().length;
+          addTest('automated', 'Can delete task', newCount === count - 1);
+        }
+
+        // Test 11: Links Module - Add Link
+        localStorage.removeItem('productivity-dashboard-links');
+        const link = QuickLinksModule.addLink('Test', 'example.com');
+        addTest('automated', 'Can add valid link', link !== null && link.url.includes('https://'));
+
+        // Test 12: Links Module - Reject Empty
+        const emptyLink = QuickLinksModule.addLink('', 'example.com');
+        addTest('automated', 'Rejects empty link name', emptyLink === null);
+
+        // Test 13: Links Module - URL Normalization
+        const link2 = QuickLinksModule.addLink('Test2', 'example.com');
+        addTest('automated', 'Prepends https:// to URLs', 
+                link2 !== null && link2.url.startsWith('https://'));
+
+        // Test 14: Links Module - Delete
+        const links = QuickLinksModule.getLinks();
+        if (links.length > 0) {
+          const count = links.length;
+          QuickLinksModule.deleteLink(links[0].id);
+          const newCount = QuickLinksModule.getLinks().length;
+          addTest('automated', 'Can delete link', newCount === count - 1);
+        }
+
+        // Test 15: Storage Persistence
+        TodoListModule.addTask('Persistent task');
+        const saved = StorageManager.load('productivity-dashboard-tasks');
+        addTest('automated', 'Tasks persist to storage', saved !== null && saved.length > 0);
+
+        // Test 16: Timer Controls
+        const startBtn = document.querySelector('.btn-start');
+        const stopBtn = document.querySelector('.btn-stop');
+        const resetBtn = document.querySelector('.btn-reset');
+        addTest('automated', 'Timer controls exist', 
+                startBtn !== null && stopBtn !== null && resetBtn !== null);
+
+        // Test 17: Responsive CSS
+        const dashboard = document.querySelector('.dashboard');
+        const styles = window.getComputedStyle(dashboard);
+        addTest('automated', 'Dashboard has grid layout', 
+                styles.display === 'grid');
+
+        // Test 18: CSS Variables
+        const root = document.documentElement;
+        const primaryColor = getComputedStyle(root).getPropertyValue('--color-primary');
+        addTest('automated', 'CSS custom properties defined', 
+                primaryColor.trim().length > 0);
+
+        console.log('All automated tests completed');
+      }, 1500);
+    });
+
+    // Initialize display
+    updateDisplay();
+  </script>
+</body>
+</html>

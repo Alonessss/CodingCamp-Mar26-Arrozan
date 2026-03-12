@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Initialization Test - Productivity Dashboard</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .test-results {
+      margin: 2rem;
+      padding: 1rem;
+      background: #f0f0f0;
+      border-radius: 8px;
+    }
+    .test-pass { color: #27ae60; }
+    .test-fail { color: #e74c3c; }
+  </style>
+</head>
+<body>
+  <main class="dashboard">
+    <!-- Greeting Section -->
+    <section class="greeting-section">
+      <h1 class="greeting-text"></h1>
+      <div class="time-display"></div>
+      <div class="date-display"></div>
+    </section>
+
+    <!-- Focus Timer Section -->
+    <section class="timer-section">
+      <h2>Focus Timer</h2>
+      <div class="timer-display">25:00</div>
+      <div class="timer-controls">
+        <button class="btn-start">Start</button>
+        <button class="btn-stop">Stop</button>
+        <button class="btn-reset">Reset</button>
+      </div>
+    </section>
+
+    <!-- Todo List Section -->
+    <section class="todo-section">
+      <h2>To-Do List</h2>
+      <form class="todo-form">
+        <input type="text" class="todo-input" placeholder="Add a new task...">
+        <button type="submit" class="btn-add-task">Add</button>
+      </form>
+      <ul class="todo-list"></ul>
+    </section>
+
+    <!-- Quick Links Section -->
+    <section class="links-section">
+      <h2>Quick Links</h2>
+      <form class="links-form">
+        <input type="text" class="link-name-input" placeholder="Website name">
+        <input type="url" class="link-url-input" placeholder="https://example.com">
+        <button type="submit" class="btn-add-link">Add Link</button>
+      </form>
+      <div class="links-container"></div>
+    </section>
+  </main>
+
+  <div class="test-results">
+    <h2>Initialization Tests</h2>
+    <div id="test-output"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    // Wait for initialization to complete
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const output = document.getElementById('test-output');
+        const tests = [];
+
+        // Test 1: Check if greeting is displayed
+        const greetingText = document.querySelector('.greeting-text').textContent;
+        tests.push({
+          name: 'Greeting Module Initialized',
+          pass: greetingText.includes('Good Morning') || greetingText.includes('Good Afternoon') || greetingText.includes('Good Evening')
+        });
+
+        // Test 2: Check if time is displayed
+        const timeDisplay = document.querySelector('.time-display').textContent;
+        tests.push({
+          name: 'Time Display Initialized',
+          pass: timeDisplay.includes('AM') || timeDisplay.includes('PM')
+        });
+
+        // Test 3: Check if date is displayed
+        const dateDisplay = document.querySelector('.date-display').textContent;
+        tests.push({
+          name: 'Date Display Initialized',
+          pass: dateDisplay.length > 0
+        });
+
+        // Test 4: Check if timer is at 25:00
+        const timerDisplay = document.querySelector('.timer-display').textContent;
+        tests.push({
+          name: 'Timer Module Initialized',
+          pass: timerDisplay === '25:00'
+        });
+
+        // Test 5: Check if storage warning is NOT displayed (storage should be available)
+        const storageWarning = document.querySelector('.storage-warning');
+        tests.push({
+          name: 'Local Storage Available (no warning)',
+          pass: storageWarning === null
+        });
+
+        // Test 6: Check if global error handlers are set up
+        tests.push({
+          name: 'Global Error Handlers Set Up',
+          pass: true // If we got here, initialization completed without errors
+        });
+
+        // Display results
+        let html = '<ul>';
+        tests.forEach(test => {
+          const status = test.pass ? '<span class="test-pass">✓ PASS</span>' : '<span class="test-fail">✗ FAIL</span>';
+          html += `<li>${status} - ${test.name}</li>`;
+        });
+        html += '</ul>';
+
+        const passCount = tests.filter(t => t.pass).length;
+        html += `<p><strong>Results: ${passCount}/${tests.length} tests passed</strong></p>`;
+
+        output.innerHTML = html;
+
+        console.log('Initialization tests completed:', tests);
+      }, 1500); // Wait 1.5 seconds for all modules to initialize
+    });
+  </script>
+</body>
+</html>

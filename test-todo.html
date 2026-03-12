@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TodoListModule Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      margin-bottom: 5px;
+    }
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      color: #888;
+    }
+    .todo-text {
+      flex: 1;
+    }
+    button {
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    input[type="text"] {
+      padding: 8px;
+      width: 70%;
+    }
+    .todo-form {
+      margin-bottom: 20px;
+    }
+    .test-results {
+      margin-top: 30px;
+      padding: 20px;
+      background: #f0f0f0;
+      border-radius: 5px;
+    }
+    .test-pass {
+      color: green;
+    }
+    .test-fail {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <h1>TodoListModule Test</h1>
+  
+  <section class="todo-section">
+    <h2>To-Do List</h2>
+    <form class="todo-form">
+      <input type="text" class="todo-input" placeholder="Add a new task...">
+      <button type="submit" class="btn-add-task">Add</button>
+    </form>
+    <ul class="todo-list"></ul>
+  </section>
+
+  <div class="test-results">
+    <h3>Test Results</h3>
+    <div id="test-output"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    // Wait for DOM to load
+    document.addEventListener('DOMContentLoaded', () => {
+      const testOutput = document.getElementById('test-output');
+      const results = [];
+
+      // Clear any existing data
+      localStorage.removeItem('productivity-dashboard-tasks');
+
+      // Test 1: Add valid task
+      const task1 = TodoListModule.addTask('Test task 1');
+      results.push({
+        name: 'Add valid task',
+        pass: task1 !== null && task1.text === 'Test task 1' && task1.completed === false
+      });
+
+      // Test 2: Reject empty task
+      const task2 = TodoListModule.addTask('   ');
+      results.push({
+        name: 'Reject whitespace-only task',
+        pass: task2 === null
+      });
+
+      // Test 3: Trim task text
+      const task3 = TodoListModule.addTask('  Trimmed task  ');
+      results.push({
+        name: 'Trim task text',
+        pass: task3 !== null && task3.text === 'Trimmed task'
+      });
+
+      // Test 4: Toggle task completion
+      const tasks = TodoListModule.getTasks();
+      const firstTask = tasks[0];
+      const originalStatus = firstTask.completed;
+      TodoListModule.toggleTask(firstTask.id);
+      const newStatus = TodoListModule.getTasks()[0].completed;
+      results.push({
+        name: 'Toggle task completion',
+        pass: originalStatus !== newStatus
+      });
+
+      // Test 5: Edit task
+      const editResult = TodoListModule.editTask(firstTask.id, 'Updated task');
+      const editedTask = TodoListModule.getTasks()[0];
+      results.push({
+        name: 'Edit task text',
+        pass: editResult === true && editedTask.text === 'Updated task'
+      });
+
+      // Test 6: Reject empty edit
+      const emptyEditResult = TodoListModule.editTask(firstTask.id, '   ');
+      const taskAfterEmptyEdit = TodoListModule.getTasks()[0];
+      results.push({
+        name: 'Reject empty edit',
+        pass: emptyEditResult === false && taskAfterEmptyEdit.text === 'Updated task'
+      });
+
+      // Test 7: Delete task
+      const taskCount = TodoListModule.getTasks().length;
+      TodoListModule.deleteTask(firstTask.id);
+      const newTaskCount = TodoListModule.getTasks().length;
+      results.push({
+        name: 'Delete task',
+        pass: newTaskCount === taskCount - 1
+      });
+
+      // Test 8: Persistence - save and load
+      TodoListModule.addTask('Persistent task');
+      const savedTasks = TodoListModule.getTasks();
+      const loaded = StorageManager.load('productivity-dashboard-tasks');
+      results.push({
+        name: 'Save tasks to storage',
+        pass: loaded !== null && loaded.length === savedTasks.length
+      });
+
+      // Display results
+      let html = '<ul>';
+      results.forEach(result => {
+        const className = result.pass ? 'test-pass' : 'test-fail';
+        const status = result.pass ? '✓ PASS' : '✗ FAIL';
+        html += `<li class="${className}">${status}: ${result.name}</li>`;
+      });
+      html += '</ul>';
+
+      const passCount = results.filter(r => r.pass).length;
+      html += `<p><strong>${passCount}/${results.length} tests passed</strong></p>`;
+
+      testOutput.innerHTML = html;
+    });
+  </script>
+</body>
+</html>
