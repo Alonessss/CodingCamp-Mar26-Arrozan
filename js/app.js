@@ -103,6 +103,94 @@ const StorageManager = (() => {
 })();
 
 // ============================================================================
+// ThemeModule
+// ============================================================================
+// Manages light/dark theme toggle with Local Storage persistence
+
+const ThemeModule = (() => {
+  const STORAGE_KEY = 'productivity-dashboard-theme';
+  let themeToggleButton;
+  let themeIcon;
+
+  /**
+   * Gets the current theme from Local Storage or system preference
+   * @returns {string} - 'light' or 'dark'
+   */
+  const getCurrentTheme = () => {
+    // Check Local Storage first
+    const savedTheme = StorageManager.load(STORAGE_KEY);
+    if (savedTheme === 'light' || savedTheme === 'dark') {
+      return savedTheme;
+    }
+
+    // Fall back to system preference
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+
+    return 'light';
+  };
+
+  /**
+   * Applies the theme to the document
+   * @param {string} theme - 'light' or 'dark'
+   */
+  const applyTheme = (theme) => {
+    if (theme === 'dark') {
+      document.body.classList.add('dark');
+      if (themeIcon) {
+        themeIcon.textContent = '☀️';
+      }
+    } else {
+      document.body.classList.remove('dark');
+      if (themeIcon) {
+        themeIcon.textContent = '🌙';
+      }
+    }
+
+    // Save to Local Storage
+    StorageManager.save(STORAGE_KEY, theme);
+  };
+
+  /**
+   * Toggles between light and dark theme
+   */
+  const toggleTheme = () => {
+    const currentTheme = document.body.classList.contains('dark') ? 'dark' : 'light';
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    applyTheme(newTheme);
+  };
+
+  /**
+   * Initializes the theme module
+   */
+  const init = () => {
+    // Get DOM element references
+    themeToggleButton = document.querySelector('.theme-toggle');
+    themeIcon = document.querySelector('.theme-icon');
+
+    if (!themeToggleButton) {
+      console.error('ThemeModule: Theme toggle button not found');
+      return;
+    }
+
+    // Apply saved or default theme
+    const theme = getCurrentTheme();
+    applyTheme(theme);
+
+    // Set up event listener
+    themeToggleButton.addEventListener('click', toggleTheme);
+  };
+
+  // Public API
+  return {
+    init,
+    toggleTheme,
+    getCurrentTheme
+  };
+})();
+
+// ============================================================================
 // GreetingModule
 // ============================================================================
 // Manages time/date display and time-based greeting logic.
@@ -228,13 +316,16 @@ const GreetingModule = (() => {
 // ============================================================================
 // TimerModule
 // ============================================================================
-// Manages Pomodoro timer functionality with 25-minute countdown.
+// Manages Pomodoro timer functionality with customizable duration.
 // Provides start, stop, and reset controls with MM:SS display format.
 
 const TimerModule = (() => {
+  // Storage key for timer duration preference
+  const STORAGE_KEY = 'productivity-dashboard-timer-duration';
+  
   // Timer state
   const state = {
-    totalSeconds: 1500,      // 25 minutes in seconds
+    totalSeconds: 1500,      // Default 25 minutes in seconds
     remainingSeconds: 1500,  // Current countdown value
     isRunning: false,        // Whether timer is actively counting
     intervalId: null         // Reference to setInterval for cleanup
@@ -245,6 +336,8 @@ const TimerModule = (() => {
   let startButton;
   let stopButton;
   let resetButton;
+  let durationSelect;
+  let progressCircle;
 
   /**
    * Formats seconds as MM:SS
@@ -266,6 +359,25 @@ const TimerModule = (() => {
   };
 
   /**
+   * Updates the circular progress ring
+   */
+  const updateProgressRing = () => {
+    if (!progressCircle) {
+      return;
+    }
+
+    // Calculate progress percentage
+    const progress = state.remainingSeconds / state.totalSeconds;
+    
+    // SVG circle circumference: 2 * PI * radius = 2 * 3.14159 * 90 = 565.48
+    const circumference = 565.48;
+    const offset = circumference * (1 - progress);
+    
+    // Update stroke-dashoffset to animate the circle
+    progressCircle.style.strokeDashoffset = offset;
+  };
+
+  /**
    * Updates the timer display with current remaining time
    */
   const updateDisplay = () => {
@@ -273,6 +385,47 @@ const TimerModule = (() => {
       const timeStr = formatTime(state.remainingSeconds);
       timerDisplayElement.textContent = timeStr;
     }
+    
+    // Update progress ring
+    updateProgressRing();
+  };
+
+  /**
+   * Sets the timer duration
+   * @param {number} seconds - Duration in seconds
+   */
+  const setDuration = (seconds) => {
+    // Only allow changing duration when timer is not running
+    if (state.isRunning) {
+      return false;
+    }
+
+    state.totalSeconds = seconds;
+    state.remainingSeconds = seconds;
+    
+    // Save preference to Local Storage
+    StorageManager.save(STORAGE_KEY, seconds);
+    
+    // Update display
+    updateDisplay();
+    
+    return true;
+  };
+
+  /**
+   * Loads saved timer duration preference
+   * @returns {number} - Duration in seconds
+   */
+  const loadDuration = () => {
+    const savedDuration = StorageManager.load(STORAGE_KEY);
+    
+    // Validate saved duration
+    if (typeof savedDuration === 'number' && savedDuration > 0) {
+      return savedDuration;
+    }
+    
+    // Default to 25 minutes
+    return 1500;
   };
 
   /**
@@ -332,7 +485,7 @@ const TimerModule = (() => {
   };
 
   /**
-   * Resets timer to initial 25:00 state and stops countdown
+   * Resets timer to initial state and stops countdown
    */
   const reset = () => {
     // Stop the timer
@@ -346,6 +499,24 @@ const TimerModule = (() => {
   };
 
   /**
+   * Handles duration selector change
+   */
+  const handleDurationChange = () => {
+    if (!durationSelect) {
+      return;
+    }
+
+    const newDuration = parseInt(durationSelect.value, 10);
+    
+    if (setDuration(newDuration)) {
+      // Duration changed successfully
+    } else {
+      // Timer is running, revert select to current duration
+      durationSelect.value = state.totalSeconds.toString();
+    }
+  };
+
+  /**
    * Initializes the timer module
    * Sets up DOM references and event listeners
    */
@@ -355,11 +526,23 @@ const TimerModule = (() => {
     startButton = document.querySelector('.btn-start');
     stopButton = document.querySelector('.btn-stop');
     resetButton = document.querySelector('.btn-reset');
+    durationSelect = document.querySelector('.timer-duration-select');
+    progressCircle = document.querySelector('.timer-circle-progress');
     
     // Check if elements exist
     if (!timerDisplayElement || !startButton || !stopButton || !resetButton) {
       console.error('TimerModule: Required DOM elements not found');
       return;
+    }
+    
+    // Load saved duration preference
+    const savedDuration = loadDuration();
+    setDuration(savedDuration);
+    
+    // Set duration selector to saved value
+    if (durationSelect) {
+      durationSelect.value = savedDuration.toString();
+      durationSelect.addEventListener('change', handleDurationChange);
     }
     
     // Set up event listeners
@@ -377,6 +560,7 @@ const TimerModule = (() => {
     start,
     stop,
     reset,
+    setDuration,
     updateDisplay,
     tick,
     formatTime,
@@ -402,6 +586,8 @@ const TodoListModule = (() => {
   let todoForm;
   let todoInput;
   let todoList;
+  let duplicateWarning;
+  let draggedElement = null;
 
   /**
    * Generates a unique ID using timestamp-based approach
@@ -418,6 +604,42 @@ const TodoListModule = (() => {
    */
   const isValidText = (text) => {
     return typeof text === 'string' && text.trim().length > 0;
+  };
+
+  /**
+   * Normalizes text for duplicate comparison
+   * Converts to lowercase and removes extra spaces
+   * @param {string} text - Text to normalize
+   * @returns {string} - Normalized text
+   */
+  const normalizeText = (text) => {
+    return text.trim().toLowerCase().replace(/\s+/g, ' ');
+  };
+
+  /**
+   * Checks if a task with similar text already exists
+   * @param {string} text - Text to check
+   * @returns {boolean} - True if duplicate exists
+   */
+  const isDuplicate = (text) => {
+    const normalizedText = normalizeText(text);
+    return tasks.some(task => normalizeText(task.text) === normalizedText);
+  };
+
+  /**
+   * Shows duplicate warning message
+   */
+  const showDuplicateWarning = () => {
+    if (!duplicateWarning) {
+      return;
+    }
+
+    duplicateWarning.style.display = 'block';
+    
+    // Hide after 3 seconds
+    setTimeout(() => {
+      duplicateWarning.style.display = 'none';
+    }, 3000);
   };
 
   /**
@@ -451,6 +673,12 @@ const TodoListModule = (() => {
   const addTask = (text) => {
     // Validate input
     if (!isValidText(text)) {
+      return null;
+    }
+    
+    // Check for duplicates
+    if (isDuplicate(text)) {
+      showDuplicateWarning();
       return null;
     }
     
@@ -565,11 +793,20 @@ const TodoListModule = (() => {
     const li = document.createElement('li');
     li.className = 'todo-item';
     li.dataset.taskId = task.id;
+    li.draggable = true;
     
     // Add completed class if task is completed
     if (task.completed) {
       li.classList.add('completed');
     }
+    
+    // Add drag event listeners
+    li.addEventListener('dragstart', handleDragStart);
+    li.addEventListener('dragend', handleDragEnd);
+    li.addEventListener('dragover', handleDragOver);
+    li.addEventListener('drop', handleDrop);
+    li.addEventListener('dragenter', handleDragEnter);
+    li.addEventListener('dragleave', handleDragLeave);
     
     // Create checkbox for completion toggle
     const checkbox = document.createElement('input');
@@ -608,6 +845,97 @@ const TodoListModule = (() => {
     li.appendChild(deleteButton);
     
     return li;
+  };
+
+  /**
+   * Handles drag start event
+   * @param {DragEvent} e - Drag event
+   */
+  const handleDragStart = (e) => {
+    draggedElement = e.currentTarget;
+    e.currentTarget.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/html', e.currentTarget.innerHTML);
+  };
+
+  /**
+   * Handles drag end event
+   * @param {DragEvent} e - Drag event
+   */
+  const handleDragEnd = (e) => {
+    e.currentTarget.classList.remove('dragging');
+    
+    // Remove drag-over class from all items
+    const items = document.querySelectorAll('.todo-item');
+    items.forEach(item => item.classList.remove('drag-over'));
+    
+    draggedElement = null;
+  };
+
+  /**
+   * Handles drag over event
+   * @param {DragEvent} e - Drag event
+   */
+  const handleDragOver = (e) => {
+    if (e.preventDefault) {
+      e.preventDefault();
+    }
+    e.dataTransfer.dropEffect = 'move';
+    return false;
+  };
+
+  /**
+   * Handles drag enter event
+   * @param {DragEvent} e - Drag event
+   */
+  const handleDragEnter = (e) => {
+    if (e.currentTarget !== draggedElement) {
+      e.currentTarget.classList.add('drag-over');
+    }
+  };
+
+  /**
+   * Handles drag leave event
+   * @param {DragEvent} e - Drag event
+   */
+  const handleDragLeave = (e) => {
+    e.currentTarget.classList.remove('drag-over');
+  };
+
+  /**
+   * Handles drop event
+   * @param {DragEvent} e - Drag event
+   */
+  const handleDrop = (e) => {
+    if (e.stopPropagation) {
+      e.stopPropagation();
+    }
+    
+    e.currentTarget.classList.remove('drag-over');
+    
+    if (draggedElement !== e.currentTarget) {
+      // Get the task IDs
+      const draggedId = draggedElement.dataset.taskId;
+      const targetId = e.currentTarget.dataset.taskId;
+      
+      // Find the indices in the tasks array
+      const draggedIndex = tasks.findIndex(t => t.id === draggedId);
+      const targetIndex = tasks.findIndex(t => t.id === targetId);
+      
+      if (draggedIndex !== -1 && targetIndex !== -1) {
+        // Reorder the tasks array
+        const [draggedTask] = tasks.splice(draggedIndex, 1);
+        tasks.splice(targetIndex, 0, draggedTask);
+        
+        // Save to storage
+        saveTasks();
+        
+        // Re-render the list
+        render();
+      }
+    }
+    
+    return false;
   };
 
   /**
@@ -700,6 +1028,7 @@ const TodoListModule = (() => {
     todoForm = document.querySelector('.todo-form');
     todoInput = document.querySelector('.todo-input');
     todoList = document.querySelector('.todo-list');
+    duplicateWarning = document.querySelector('.duplicate-warning');
     
     // Check if elements exist
     if (!todoForm || !todoInput || !todoList) {
@@ -1094,6 +1423,9 @@ const initializeModules = () => {
   try {
     // StorageManager is already initialized as a singleton
     // No explicit init needed as it's stateless
+
+    // Initialize ThemeModule first (no dependencies)
+    ThemeModule.init();
 
     // Initialize GreetingModule (depends on StorageManager)
     GreetingModule.init();

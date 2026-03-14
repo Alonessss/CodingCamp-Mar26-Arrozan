@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <!-- Theme Toggle Button -->
+  <button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">
+    <span class="theme-icon">🌙</span>
+  </button>
+
   <main class="dashboard">
     <!-- Greeting Section -->
     <section class="greeting-section">
@@ -18,11 +23,30 @@
     <!-- Focus Timer Section -->
     <section class="timer-section">
       <h2>Focus Timer</h2>
-      <div class="timer-display">25:00</div>
+      
+      <!-- Circular Progress Ring -->
+      <div class="timer-circle-container">
+        <svg class="timer-circle" viewBox="0 0 200 200">
+          <circle class="timer-circle-bg" cx="100" cy="100" r="90"></circle>
+          <circle class="timer-circle-progress" cx="100" cy="100" r="90"></circle>
+        </svg>
+        <div class="timer-display">25:00</div>
+      </div>
+      
       <div class="timer-controls">
         <button class="btn-start">Start</button>
         <button class="btn-stop">Stop</button>
         <button class="btn-reset">Reset</button>
+      </div>
+      <!-- Timer Duration Selector -->
+      <div class="timer-duration-selector">
+        <label for="timer-duration">Duration:</label>
+        <select id="timer-duration" class="timer-duration-select">
+          <option value="900">15 min</option>
+          <option value="1500" selected>25 min</option>
+          <option value="1800">30 min</option>
+          <option value="2700">45 min</option>
+        </select>
       </div>
     </section>
 
@@ -33,6 +57,10 @@
         <input type="text" class="todo-input" placeholder="Add a new task...">
         <button type="submit" class="btn-add-task">Add</button>
       </form>
+      <!-- Duplicate warning message -->
+      <div class="duplicate-warning" style="display: none;">
+        ⚠️ This task already exists!
+      </div>
       <ul class="todo-list"></ul>
     </section>
 
